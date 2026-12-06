@@ -38,6 +38,7 @@ figures are compiled at build time with an installed LaTeX.
   - [TikZ and pgfplots figures (`tikz` blocks)](#tikz-and-pgfplots-figures-tikz-blocks)
   - [Bibliographies (`bibliography`, `citationStyle`)](#bibliographies-bibliography-citationstyle)
   - [Maps (`map` blocks)](#maps-map-blocks)
+  - [Interactive demos (`demo` blocks)](#interactive-demos-demo-blocks)
   - [Smooth scrolling](#smooth-scrolling)
   - [Syntax highlighting](#syntax-highlighting)
 - [License](#license)
@@ -157,6 +158,7 @@ assets/                      generic UI files (CSS, JS, UI icons)
   js/lunr.min.js             full-text search
   js/leaflet.js, css/leaflet.css   locally bundled Leaflet (maps)
   js/quiz.js                 self-check quizzes (```quiz), loaded only on pages with a quiz
+  js/demo.js                 interactive demos (```demo), loaded only on pages with one
   js/sqlrun.js               SQL editors (```sql-db, ```sql-query), loaded only on pages with one
   js/print-solutions.js      second print button "print with solutions" (only with printSolutions=true)
   js/pglite/                 locally bundled PGlite 0.5.16 (PostgreSQL as WebAssembly, Apache-2.0);
@@ -910,6 +912,49 @@ Three things are worth knowing:
   would get caught in the map.
 
 The lecture "Tutorial: Authoring a Lecture" has a page *Karten/Maps* with both variants live.
+
+### Interactive demos (`demo` blocks)
+
+A simulation or visualization that runs as JavaScript on the page is written as a fenced code
+block with the language `demo`:
+
+````markdown
+```demo
+src: sortieren.js
+title: Bubble sort step by step
+values: 5 2 8 1 6
+```
+````
+
+| Line | Meaning |
+|------|---------|
+| `src: name.js` | the demo's script, from a `demos` folder |
+| `name: xyz` | name the script registers under (default: file name without `.js`) |
+| `title: …` | heading above the demo |
+| `height: 420` | minimum height of the area in pixels |
+| anything else | passed to the script as `ctx.options` |
+
+Scripts live in `demos/` folders, resolved through the same cascade as the images
+(`content/demos/`, `content/<lecture>/common/demos/`, `content/<lecture>/<lang>/demos/`) and
+published to `<lecture>/<lang>/demos/` next to the page. A script registers itself:
+
+```javascript
+SiteDemo.register('sortieren', function (root, ctx) {
+    // root: the empty area of the block; ctx: options and helpers
+});
+```
+
+`ctx` brings the block's settings (`options`, `num`), the language (`lang`, `t(de, en)`,
+`onLang`), small builders (`el`, `svg`, `button`, `fmt`) and `stepper` – a step debugger for
+pseudocode: a listing with the current line highlighted and buttons for step into, step over,
+play and reset. Its program is a generator function that yields `{line, depth, mark}` before
+every line. The header comment of `assets/js/demo.js` is the reference; the tutorial page
+"Interactive Demos" shows it live. Without `src`, the rest of the block is taken as the body of
+`function (root, ctx) {…}` – for demos of a few lines.
+
+`demo.js` is loaded only on pages with a demo, and each script only once per page. The button
+labels can be overridden through the UI strings `demo.step`, `demo.over`, `demo.play`,
+`demo.pause`, `demo.reset` and `demo.speed`.
 
 ### Smooth scrolling
 

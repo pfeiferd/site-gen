@@ -426,6 +426,60 @@
                     + qSol?has_content?then('<pre class="sqlq-solution" hidden><code class="language-sql">' + qSol + '</code></pre>', '')
                     + '<div class="sqlq-out"></div></div>', "f")>
             </#list>
+            <#-- Interaktive Demo: ein ```demo-Block wird zu einer Flaeche, die ein
+                 JavaScript im Browser bespielt (js/demo.js stellt dafuer window.SiteDemo
+                 und ein paar Hilfen bereit, u.a. einen Schritt-Debugger fuer Pseudocode).
+                 Kopfzeilen "schluessel: wert" bis zur ersten Leerzeile bzw. zur ersten
+                 Zeile, die keine Kopfzeile ist:
+                   src: name.js     Skript aus einem demos/-Ordner (Kaskade wie bei den
+                                    Bildern, siehe ImageCascade); es meldet sich mit
+                                    SiteDemo.register('name', function (root, ctx) {…}) an
+                   name: xyz        Name der Demo (ohne: Dateiname von src ohne .js)
+                   title: …         Ueberschrift ueber der Flaeche (optional)
+                   height: 420      Mindesthoehe der Flaeche in Pixeln (optional)
+                 Alle uebrigen Kopfzeilen reicht demo.js als ctx.options an die Demo durch.
+                 Der Rest des Blocks ist - fuer kleine Demos ohne eigene Datei - der
+                 Rumpf von function (root, ctx) {…}. -->
+            <#assign hasDemo = false>
+            <#assign demoNo = 0>
+            <#list body?matches('<pre><code class="language-demo">(.*?)</code></pre>', "s") as dm>
+                <#assign hasDemo = true>
+                <#assign demoNo = demoNo + 1>
+                <#assign dSrc = ""><#assign dName = ""><#assign dTitle = ""><#assign dHeight = "">
+                <#assign dOpts = ""><#assign dCode = ""><#assign dHead = true>
+                <#list dm?groups[1]?split("\n") as rawLine>
+                    <#assign dirM = rawLine?trim?matches("^([A-Za-z][A-Za-z0-9_-]*):\\s*(.*)$")>
+                    <#if dHead && dirM>
+                        <#assign dKey = dirM?groups[1]?lower_case>
+                        <#assign dVal = dirM?groups[2]?trim?replace('"', '&quot;')>
+                        <#if dKey == "src"><#assign dSrc = dVal>
+                        <#elseif dKey == "name"><#assign dName = dVal>
+                        <#elseif dKey == "title"><#assign dTitle = quizFmt(dirM?groups[2]?trim)>
+                        <#elseif dKey == "height"><#assign dHeight = dVal?replace("[^0-9]", "", "r")>
+                        <#else><#assign dOpts = dOpts + ' data-opt-' + dKey + '="' + dVal + '"'></#if>
+                    <#elseif dHead && !rawLine?trim?has_content && !dCode?has_content>
+                        <#if dSrc?has_content || dOpts?has_content || dName?has_content || dTitle?has_content || dHeight?has_content><#assign dHead = false></#if>
+                    <#else>
+                        <#assign dHead = false>
+                        <#assign dCode = dCode + rawLine + "\n">
+                    </#if>
+                </#list>
+                <#if !dName?has_content>
+                    <#assign dName = dSrc?has_content?then(dSrc?split("/")?last?split("?")?first?remove_ending(".js"), "inline-" + demoNo?c)>
+                </#if>
+                <#-- Ohne Schema und ohne fuehrenden Schraegstrich liegt das Skript im
+                     demos/-Ordner neben der Seite; ?v= wie bei den uebrigen Skripten. -->
+                <#assign dUrl = "">
+                <#if dSrc?has_content>
+                    <#assign dUrl = (dSrc?contains("://") || dSrc?starts_with("/"))?then(dSrc, "demos/" + dSrc + "?v=" + .now?long?c)>
+                </#if>
+                <#assign body = body?replace(dm?groups[0], '<div class="demo" data-demo="' + dName + '"'
+                    + dUrl?has_content?then(' data-src="' + dUrl + '"', '') + dOpts + '>'
+                    + dTitle?has_content?then('<p class="demo-title">' + dTitle + '</p>', '')
+                    + '<div class="demo-stage"' + dHeight?has_content?then(' style="min-height:' + dHeight + 'px"', '') + '></div>'
+                    + dCode?trim?has_content?then('<pre class="demo-code" hidden>' + dCode?trim + '</pre>', '')
+                    + '<noscript><p class="demo-error">JavaScript erforderlich / JavaScript required.</p></noscript></div>', "f")>
+            </#list>
             <#-- Gleichlautende Ueberschriften (z.B. zweimal "Uebungsaufgabe") bekommen von
                  Flexmark dieselbe id. Damit Anker, Inhaltsverzeichnis und Nummerierung sie
                  unterscheiden, erhalten Wiederholungen ein Suffix (-2, -3, ...). Jede Ueberschrift

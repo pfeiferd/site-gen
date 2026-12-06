@@ -50,6 +50,12 @@ import java.util.stream.Stream;
  * the page). Higher-precedence sources overwrite equally named files of lower
  * precedence, implementing the cascade.</p>
  *
+ * <p>The scripts of interactive demos ({@code ```demo} blocks, see
+ * {@code templates/page.ftl} and {@code assets/js/demo.js}) take the same route:
+ * {@code demos/} folders are resolved through the same three levels and
+ * materialised into {@code <output>/<lecture>/<lang>/demos/}, so a page loads
+ * its script as {@code demos/<name>.js}.</p>
+ *
  * <p>Run from {@link PlantumlPreprocessor#main(String[])} during the Maven
  * {@code package} phase, before JBake. JBake does not wipe its output directory,
  * so the images written here into {@code target/website} survive the bake and the
@@ -62,6 +68,9 @@ public final class ImageCascade {
 
     /** Name of the images sub-directory at every cascade level. */
     private static final String IMAGES = "images";
+
+    /** Scripts of interactive demos; resolved through the same cascade as the images. */
+    private static final String DEMOS = "demos";
 
     /** Downloads that are not images; published verbatim to {@code <output>/files/}. */
     private static final String FILES = "files";
@@ -156,12 +165,13 @@ public final class ImageCascade {
 
         // Flache Struktur: die einzige Vorlesung liegt direkt in content/ (de/, en/,
         // common/ ohne Zwischenebene) -> die Bilder gehoeren nach <output>/<lang>/.
-        materialise(contentDir, outputDir, globalImages);
+        materialise(contentDir, outputDir, IMAGES);
+        materialise(contentDir, outputDir, DEMOS);
 
         try (Stream<Path> children = Files.list(contentDir)) {
             for (Path lecture : children.filter(Files::isDirectory).sorted().toList()) {
                 String slug = lecture.getFileName().toString();
-                if (slug.equals(IMAGES) || slug.equals(FILES) || slug.equals(DATA_DIR) || slug.equals("common") || LANGS.contains(slug)) {
+                if (slug.equals(IMAGES) || slug.equals(DEMOS) || slug.equals(FILES) || slug.equals(DATA_DIR) || slug.equals("common") || LANGS.contains(slug)) {
                     continue; // site-wide images, or parts of a lecture in the flat layout
                 }
                 if (isStaticApp(lecture)) {
@@ -177,32 +187,35 @@ public final class ImageCascade {
                     }
                     continue;
                 }
-                materialise(lecture, outputDir.resolve(slug), globalImages);
+                materialise(lecture, outputDir.resolve(slug), IMAGES);
+                materialise(lecture, outputDir.resolve(slug), DEMOS);
             }
         }
         System.out.println("[images] cascade materialised into site output: " + copied
-                + " file(s) → <output>/[<lecture>/]<lang>/images");
+                + " file(s) → <output>/[<lecture>/]<lang>/{images,demos}");
     }
 
     /**
-     * Applies the cascade for one lecture: {@code lectureDir} holds the language
-     * folders, {@code outBase} is where its pages end up in the output (the site
-     * root for a lecture that lives directly under {@code content/}).
+     * Applies the cascade for one lecture and one kind of folder ({@code images}
+     * or {@code demos}): {@code lectureDir} holds the language folders,
+     * {@code outBase} is where its pages end up in the output (the site root for
+     * a lecture that lives directly under {@code content/}).
      */
-    private void materialise(Path lectureDir, Path outBase, Path globalImages) throws IOException {
-        Path commonImages = lectureDir.resolve("common").resolve(IMAGES);
+    private void materialise(Path lectureDir, Path outBase, String kind) throws IOException {
+        Path global = contentDir.resolve(kind);
+        Path common = lectureDir.resolve("common").resolve(kind);
         for (String lang : LANGS) {
             Path langDir = lectureDir.resolve(lang);
             if (!Files.isDirectory(langDir)) {
                 continue; // this language does not exist for the lecture
             }
-            Path target = outBase.resolve(lang).resolve(IMAGES);
+            Path target = outBase.resolve(lang).resolve(kind);
             // The target is fully generated: clear it so removed sources
             // do not linger, then apply the cascade in precedence order.
             deleteRecursive(target);
-            copyTree(globalImages, target);              // 1) site-wide
-            copyTree(commonImages, target);              // 2) lecture-common
-            copyTree(langDir.resolve(IMAGES), target);   // 3) language-specific
+            copyTree(global, target);                  // 1) site-wide
+            copyTree(common, target);                  // 2) lecture-common
+            copyTree(langDir.resolve(kind), target);   // 3) language-specific
         }
     }
 

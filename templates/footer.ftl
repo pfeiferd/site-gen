@@ -516,6 +516,11 @@
 <#if (hasSql!false)>
 <script src="${content.rootpath}js/sqlrun.js?v=${.now?long?c}"></script>
 </#if>
+<#-- Interaktive Demos (```demo, siehe page.ftl): demo.js laedt die Skripte der
+     Demos nach und startet sie. Nur auf Seiten, die eine Demo haben. -->
+<#if (hasDemo!false)>
+<script src="${content.rootpath}js/demo.js?v=${.now?long?c}"></script>
+</#if>
 <#-- Zweiter Druckknopf "Mit Lösungen drucken" auf Seiten mit Quiz oder SQL-Editoren.
      Standardmaessig AUS; erst printSolutions=true in meta.properties (site-weit
      oder je Vorlesung) schaltet ihn ein - sonst kaemen Studierende mit einem Klick
