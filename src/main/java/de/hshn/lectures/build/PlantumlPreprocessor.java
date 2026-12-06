@@ -157,6 +157,8 @@ public final class PlantumlPreprocessor {
         new ImageCascade(contentDir, website).run();
         new IndexRedirects(contentDir, website).run();
         new DataBundle(contentDir, website).run();
+        // Klausurrelevanz der Abschnitte (exam*.properties) fuer den Browser.
+        new ExamRelevance(contentDir, website).run();
         // Muss vor JBake laufen: es veroeffentlicht den Zwischenstand,
         // siehe asset.folder in jbake.properties.
         new AssetStrip(engineDir.resolve("assets"), buildDir.resolve("staged-assets")).run();

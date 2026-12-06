@@ -521,6 +521,23 @@
 <#if (hasDemo!false)>
 <script src="${content.rootpath}js/demo.js?v=${.now?long?c}"></script>
 </#if>
+<#-- Klausurrelevanz der Abschnitte: jede Vorlesung bekommt vom Bau eine kleine
+     Datei exam-data.js neben ihre Sprachordner (ExamRelevance.java) - mit den
+     Angaben oder mit null. Nur wenn es Angaben gibt, wird js/exam.js geholt, das
+     die Ueberschriften kennzeichnet. Im lokalen Bearbeitungsmodus (ExamEditServer)
+     kommt exam.js in jedem Fall dazu. -->
+<#if isLecture>
+<script src="../exam-data.js?v=${.now?long?c}"></script>
+<script>
+if (window.EXAM_DATA) {
+    (function () {
+        var s = document.createElement('script');
+        s.src = '${content.rootpath}js/exam.js?v=${.now?long?c}';
+        document.body.appendChild(s);
+    }());
+}
+</script>
+</#if>
 <#-- Zweiter Druckknopf "Mit Lösungen drucken" auf Seiten mit Quiz oder SQL-Editoren.
      Standardmaessig AUS; erst printSolutions=true in meta.properties (site-weit
      oder je Vorlesung) schaltet ihn ein - sonst kaemen Studierende mit einem Klick

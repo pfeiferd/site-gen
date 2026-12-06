@@ -323,6 +323,14 @@
       if(vq==='slides'||vq==='doc')W('viewMode',vq);
       if(vq==='slides'||(vq!=='doc'&&S('viewMode')==='slides'))d.classList.add('mode-slides');
     }
+    // Klausurrelevanz (js/exam.js): die Kennzeichnung laesst sich fuer die ganze
+    // Vorlesung aus- und einblenden - 'exam' (on/off) > gespeicherte Wahl, Vorgabe an.
+    // Hier schon gesetzt, damit beim Laden nichts aufblitzt; am Inhalt aendert es nichts.
+    if(isLecture){
+      var eq=P('exam');
+      if(eq==='on'||eq==='off')W('examMarks',eq);
+      if(eq==='off'||(eq!=='on'&&S('examMarks')==='off'))d.classList.add('exam-quiet');
+    }
     var curLecture='${curLecture?js_string}';
     if(isLecture && curLecture)W('currentLecture',curLecture);
 

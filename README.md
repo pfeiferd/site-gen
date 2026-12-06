@@ -39,6 +39,7 @@ figures are compiled at build time with an installed LaTeX.
   - [Bibliographies (`bibliography`, `citationStyle`)](#bibliographies-bibliography-citationstyle)
   - [Maps (`map` blocks)](#maps-map-blocks)
   - [Interactive demos (`demo` blocks)](#interactive-demos-demo-blocks)
+  - [Exam relevance of sections](#exam-relevance-of-sections)
   - [Smooth scrolling](#smooth-scrolling)
   - [Syntax highlighting](#syntax-highlighting)
 - [License](#license)
@@ -159,6 +160,7 @@ assets/                      generic UI files (CSS, JS, UI icons)
   js/leaflet.js, css/leaflet.css   locally bundled Leaflet (maps)
   js/quiz.js                 self-check quizzes (```quiz), loaded only on pages with a quiz
   js/demo.js                 interactive demos (```demo), loaded only on pages with one
+  js/exam.js                 exam relevance of sections: marking, filter and the check boxes of the editing mode
   js/sqlrun.js               SQL editors (```sql-db, ```sql-query), loaded only on pages with one
   js/print-solutions.js      second print button "print with solutions" (only with printSolutions=true)
   js/pglite/                 locally bundled PGlite 0.5.16 (PostgreSQL as WebAssembly, Apache-2.0);
@@ -955,6 +957,70 @@ every line. The header comment of `assets/js/demo.js` is the reference; the tuto
 `demo.js` is loaded only on pages with a demo, and each script only once per page. The button
 labels can be overridden through the UI strings `demo.step`, `demo.over`, `demo.play`,
 `demo.pause`, `demo.reset` and `demo.speed`.
+
+### Exam relevance of sections
+
+A lecture can state which sections, chapters or whole pages are **relevant for the exam**. The
+selection is made with check boxes in the browser, not in the Markdown, and it survives
+reordering and renaming of slides.
+
+**Three states.** By default a page – an entry of the sidebar – makes *no statement*: readers see
+nothing. As soon as a selection has been started on a page, it is a page *with information*:
+everything on it is relevant unless it has been unticked as *not relevant*. A new slide on such a
+page is therefore relevant by default.
+
+**Editing.** Build the site, then start the local editing mode:
+
+```bash
+mvn package
+mvn exec:exec@exam-edit            # http://localhost:8088/, other port: -Dexam.port=…
+```
+
+`ExamEditServer` serves the built site on the loopback address and adds a check box to every
+heading of level 1 to 3 and to every entry of a page's table of contents. Unticking saves at
+once and makes the page a page with information. A chapter covers all its sections, the first
+heading of a page the whole page. A bar below the page title also marks a page as fully
+relevant, resets a page to "no statement" and – after a confirmation with a slide switch – resets
+the whole lecture (one version or all). The n-th heading of a page is matched to the n-th heading
+of its Markdown file, so rebuild after changing the structure of a page.
+
+**What is stored.** A heading gets a fixed id when it is first needed – a comment line directly
+below it, written into all language versions of the page (if they have the same sequence of
+headings):
+
+```markdown
+### Software
+<!-- sid: lxovli -->
+```
+
+The lecture's folder gets `exam.properties`: `+<sid>=…` names a page with information (the id of
+its first heading), `<sid>=…` a section that is not relevant; page and title behind the ids are
+only there for reading. The selection becomes visible to readers once these files are checked in
+and `examShow=true` is set.
+
+| `meta.properties` of the lecture | Meaning |
+|------|---------|
+| `examVariants=Bachelor, Master` | several versions: one file each (`exam-bachelor.properties`, …), offered as a choice in the bar and in editing mode. Without it there is one version. |
+| `examNoInfo=false` | all pages of the lecture count as pages with information. Default `true`: only pages with a started selection do. |
+| `examShow=true` | show the selection to readers – for the lecture, or site-wide in `content/meta.properties` (the lecture's value wins). Default `false`: nothing appears, however much has been selected. Editing does not depend on it. |
+
+**What readers see.** `ExamRelevance` publishes the selection of every lecture as
+`[<lecture>/]exam-data.js` (`null` if the lecture has none or does not show it; `js/exam.js` is
+then not even fetched). On pages with information every heading gets a sign to its right – a
+green tick for relevant, a red cross for not relevant – and the heading of a section that is not
+relevant is coloured in a muted tone, as is its entry in the table of contents and a wholly
+excluded page in the sidebar. The content itself is left as it is.
+
+For the lecture as a whole, the header gets a switch next to the language switch that shows or
+hides this marking – the content is always shown in full, whatever the switch says – and, if
+there are several versions, the choice of the version. Both travel through all internal links as
+the URL parameters `exam` (`on` | `off`) and `examv`, like the view (`view`). The labels can be
+overridden through the UI strings `exam.on`, `exam.off`, `exam.toggle`, `exam.toggleShort` and
+`exam.variant`.
+
+A content repository with its own `pom.xml` needs an `exam-edit` execution of the exec plugin
+that runs `de.hshn.lectures.build.ExamEditServer <content> <site> <port>` with the engine's
+classes.
 
 ### Smooth scrolling
 

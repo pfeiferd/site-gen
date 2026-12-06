@@ -30,6 +30,8 @@
              Das uebrige Bauverzeichnis (Zwischenstaende, Jar) bleibt bewusst
              hier: JBake liest sein Quellverzeichnis relativ zu diesem Projekt. -->
         <site.dir>${project.build.directory}/website</site.dir>
+        <!-- Port des lokalen Bearbeitungsmodus (mvn exec:exec@exam-edit). -->
+        <exam.port>8088</exam.port>
     </properties>
 
     <dependencies>
@@ -132,6 +134,28 @@
                                 <argument>${project.build.directory}</argument>
                                 <argument>${site.dir}</argument>
                                 <argument>${project.basedir}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Lokaler Bearbeitungsmodus fuer die Klausurrelevanz (ExamEditServer):
+                         an keine Phase gebunden, Aufruf nach dem Bau mit
+                           mvn exec:exec@exam-edit [-Dexam.port=8088]
+                         Bedient die gebaute Site und schreibt abgehakte Abschnitte in
+                         die exam*.properties der Vorlesung. -->
+                    <execution>
+                        <id>exam-edit</id>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>java</executable>
+                            <arguments>
+                                <argument>-classpath</argument>
+                                <argument>${project.build.directory}/${project.build.finalName}.jar</argument>
+                                <argument>de.hshn.lectures.build.ExamEditServer</argument>
+                                <argument>${content.dir}</argument>
+                                <argument>${site.dir}</argument>
+                                <argument>${exam.port}</argument>
                             </arguments>
                         </configuration>
                     </execution>

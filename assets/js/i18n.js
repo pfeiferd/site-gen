@@ -189,6 +189,14 @@
         if (themeChosen()) {
             href = putParam(href, 'theme', themeState());
         }
+        /* Klausurrelevanz (exam.js setzt has-exam, sobald die Vorlesung Angaben
+           zeigt): Kennzeichnung an/aus und ggf. die gewaehlte Fassung. */
+        var root = document.documentElement;
+        if (root.classList.contains('has-exam')) {
+            href = putParam(href, 'exam', root.classList.contains('exam-quiet') ? 'off' : 'on');
+            var ev = root.getAttribute('data-exam-variant');
+            if (ev) href = putParam(href, 'examv', encodeURIComponent(ev));
+        }
         return href;
     }
     /* Alle vorhandenen internen Links dekorieren (auch fuer Middle-Click / neue Tabs). */
