@@ -19,7 +19,7 @@ Every page of a lecture – i.e. every entry of the sidebar – is in one of two
 
 This page has information, and the display is switched on in the tutorial. That is why you see here:
 
-- **A sign at every heading:** a green tick for "relevant for the exam", a red cross for "not relevant for the exam". The heading of a section that is not relevant is also coloured in a muted tone – like "[A section to try it out](#a-section-to-try-it-out)" further down –, and so is its entry in the table of contents. The content itself stays unchanged.
+- **A sign at every heading:** a green tick for "relevant for the exam", a red cross for "not relevant for the exam". The heading of a section that is not relevant is also coloured in a muted tone – like "[A section to try it out](#a-section-to-try-it-out)" further down –, and so is its entry in the table of contents. The same signs follow the entries there. The content itself stays unchanged.
 - **In the sidebar on the left:** a page with information carries the green tick as soon as a single section of it is relevant. If nothing on the page is relevant, its entry is coloured in a muted tone. Pages without information stay unchanged.
 - **In the header next to the language switch** the switch "Exam": it shows or hides this marking for the whole lecture. The content itself always stays fully visible. The setting travels along as you click on (parameter `exam` in the address).
 - If there are several versions, the choice of the version is next to it.

@@ -143,6 +143,85 @@
     focusScroller();
     window.addEventListener('pageshow', focusScroller);
 
+    /* Verlauf (Zurueck/Vor) innerhalb einer Seite: Nach einem Sprung ueber eine
+       Sprungmarke stellt der Browser beim Zurueckgehen nur die Scrollposition des
+       Fensters wieder her - der Inhalt scrollt aber in .page-scroll. Deshalb merkt
+       sich jeder Verlaufseintrag seine Position selbst (history.state.pageScroll)
+       und bekommt sie bei "popstate" zurueck. Ohne gemerkte Position geht es zur
+       Sprungmarke der Adresse, sonst an den Seitenanfang. */
+    if (scroller && window.history && history.replaceState) {
+        var rememberTimer = null;
+        var rememberScroll = function () {
+            clearTimeout(rememberTimer);
+            try {
+                var st = {}, old = history.state, k;
+                if (old && typeof old === 'object') for (k in old) st[k] = old[k];
+                st.pageScroll = scroller.scrollTop;
+                /* Ohne drittes Argument: die Adresse (samt Sprungmarke) bleibt unveraendert. */
+                history.replaceState(st, document.title);
+            } catch (e) {}
+        };
+        var jumpTo = function (top) {
+            try { scroller.scrollTo({ top: top, behavior: 'instant' }); } catch (e) { scroller.scrollTop = top; }
+        };
+        /* Vor dem Sprung die aktuelle Position im (noch aktuellen) Eintrag festhalten. */
+        document.addEventListener('click', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (a && (a.getAttribute('href') || '').charAt(0) === '#') rememberScroll();
+        }, true);
+        scroller.addEventListener('scroll', function () {
+            clearTimeout(rememberTimer);
+            rememberTimer = setTimeout(rememberScroll, 200);
+        }, { passive: true });
+        window.addEventListener('popstate', function () {
+            clearTimeout(rememberTimer);
+            if (document.documentElement.classList.contains('mode-slides')) return;
+            var st = history.state;
+            if (st && typeof st.pageScroll === 'number') { jumpTo(st.pageScroll); return; }
+            var id = '';
+            try { id = decodeURIComponent((location.hash || '').slice(1)); } catch (e) {}
+            var el = id ? document.getElementById(id) : null;
+            if (el && el.scrollIntoView) {
+                try { el.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (e2) { el.scrollIntoView(); }
+            } else {
+                jumpTo(0);
+            }
+        });
+
+        /* Zurueck/Vor von einer ANDEREN Seite (oder Neuladen): Die Seite wird neu
+           aufgebaut, ihr Verlaufseintrag kennt aber noch die gemerkte Position.
+           Sie wird sofort, nach dem Laden und nach dem Formelsatz wiederhergestellt
+           (Bilder und MathJax verschieben das Layout noch) - bis der Leser selbst
+           scrollt oder klickt. */
+        var pendingScroll = null;
+        try {
+            var navEntry = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || null;
+            var navType = navEntry ? navEntry.type : '';
+            var st0 = history.state;
+            if ((navType === 'back_forward' || navType === 'reload') && st0 && typeof st0.pageScroll === 'number') {
+                pendingScroll = st0.pageScroll;
+            }
+        } catch (e) {}
+        window.__restorePageScroll = function () {
+            if (pendingScroll === null || document.documentElement.classList.contains('mode-slides')) return false;
+            jumpTo(pendingScroll);
+            return true;
+        };
+        if (pendingScroll !== null) {
+            var dropPending = function () { pendingScroll = null; };
+            ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) {
+                window.addEventListener(ev, dropPending, { passive: true, capture: true });
+            });
+            window.__restorePageScroll();
+            window.addEventListener('load', function () {
+                window.__restorePageScroll();
+                var mj = window.MathJax && MathJax.startup && MathJax.startup.promise;
+                var last = function () { window.__restorePageScroll(); setTimeout(dropPending, 0); };
+                if (mj && mj.then) mj.then(last, last); else setTimeout(last, 50);
+            });
+        }
+    }
+
     var navHeader = document.querySelector('.nav-header');
     var toggle    = document.querySelector('.nav-toggle');
     function syncAria() {
@@ -386,10 +465,15 @@
         }
         return null;
     }
-    function goToHash() {
+    function goToHash(ev) {
         if (!html.classList.contains('mode-slides')) return;
         var id = decodeURIComponent((location.hash || '').slice(1));
-        if (!id) return;
+        if (!id) {
+            /* Zurueck im Verlauf auf den Eintrag ohne Sprungmarke: das ist die erste
+               Folie (mit dem Inhaltsverzeichnis), von der aus gesprungen wurde. */
+            if (ev) showSlide(0);
+            return;
+        }
         var el = document.getElementById(id);
         var sl = el && slideOf(el);
         if (sl) {
@@ -413,6 +497,8 @@
     function settleSlideHash() {
         var m = /^#slide-(\d+)$/.exec(location.hash || '');
         if (!m || html.classList.contains('mode-slides')) return;
+        /* Kommt der Leser ueber Zurueck/Vor, gilt die dort gemerkte genaue Position. */
+        if (window.__restorePageScroll && window.__restorePageScroll()) return;
         var el = document.getElementById('slide-' + m[1]) || slides[slides.length - 1];
         if (el && el.scrollIntoView) el.scrollIntoView();
     }

@@ -28,7 +28,7 @@
  *   - jede Ueberschrift bekommt rechts ein Zeichen: gruener Haken = klausurrelevant,
  *     rotes Kreuz = nicht klausurrelevant; die Ueberschrift eines nicht relevanten
  *     Abschnitts ist ausserdem gedaempft gefaerbt, ebenso sein Eintrag im
- *     Inhaltsverzeichnis.
+ *     Inhaltsverzeichnis, der dasselbe Zeichen traegt.
  *   - im Seitenmenue traegt der Eintrag einer Seite den gruenen Haken, sobald dort auch
  *     nur ein Abschnitt klausurrelevant ist; ist nichts relevant, ist er gedaempft gefaerbt. Der
  *     Inhalt selbst bleibt unveraendert und ist immer vollstaendig zu sehen.
@@ -266,6 +266,8 @@
             var target = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
             var n = target ? nodeOf(target.closest('h1, h2, h3')) : null;
             if (n && a.parentNode) a.parentNode.classList.toggle('exam-off', show && allOff(n));
+            // Dasselbe Zeichen wie an der Ueberschrift auch am Eintrag im Inhaltsverzeichnis.
+            if (n && show) a.appendChild(mark(allOff(n)));
         });
 
         // Seitenmenue: Haken, sobald auf der Seite irgendetwas relevant ist, sonst gedaempft;
