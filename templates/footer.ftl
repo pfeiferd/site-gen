@@ -1,5 +1,6 @@
     </main>
 </div>
+</div><#-- .page-scroll -->
 
 <#if isLecture && !documentOnly>
 <div class="slide-nav" aria-label="Folien-Navigation">
@@ -128,19 +129,19 @@
 <script>
 (function () {
     var header  = document.querySelector('.site-header');
-    var wrapper = document.querySelector('.page-wrapper');
-    var footer  = document.querySelector('.site-footer');
     if (!header) return;
-    function updateStickyTop() {
-        var headerH       = header.getBoundingClientRect().height;
-        var wrapperMargin = wrapper
-            ? parseFloat(getComputedStyle(wrapper).marginTop) : 16;
-        document.documentElement.style.setProperty('--sticky-top', (headerH + wrapperMargin) + 'px');
-        /* Hoehe des fest fixierten Footers -> Platz darunter (body padding-bottom). */
-        if (footer) document.documentElement.style.setProperty('--footer-height', footer.getBoundingClientRect().height + 'px');
+    /* Tastatur: Der Inhalt scrollt in .page-scroll, nicht im Fenster. Solange
+       nichts anderes den Fokus hat, bekommt ihn der Scrollbereich, damit Pfeile,
+       Bild auf/ab und Leertaste wie gewohnt wirken. Die Hoehen von Kopf- und
+       Fusszeile braucht hier niemand mehr: das Layout (style.css,
+       "SEITENRAHMEN") verteilt sie ohne Skript. */
+    var scroller = document.querySelector('.page-scroll');
+    function focusScroller() {
+        var a = document.activeElement;
+        if (scroller && (!a || a === document.body)) { try { scroller.focus({ preventScroll: true }); } catch (e) {} }
     }
-    updateStickyTop();
-    window.addEventListener('resize', updateStickyTop);
+    focusScroller();
+    window.addEventListener('pageshow', focusScroller);
 
     var navHeader = document.querySelector('.nav-header');
     var toggle    = document.querySelector('.nav-toggle');
@@ -174,9 +175,7 @@
     if (window.__propagateState) window.__propagateState();
     if (navHeader) navHeader.addEventListener('click', toggleNav);
 
-    /* Kopfbereich ein-/ausklappen - analog zur Seitenleiste. Weil sich dabei die
-       Hoehe der Kopfzeile aendert, muss --sticky-top neu berechnet werden, sonst
-       klebt die Seitenleiste in der falschen Hoehe. */
+    /* Kopfbereich ein-/ausklappen - analog zur Seitenleiste. */
     var headerBar    = document.querySelector('.header-toggle-bar');
     var headerToggle = document.querySelector('.header-toggle');
     function syncHeaderAria() {
@@ -198,14 +197,10 @@
             html.classList.remove('header-collapsed');
             headerExpandTimer = setTimeout(function () {
                 html.classList.remove('header-expanding');
-                updateStickyTop();
             }, 200);
         }
         try { localStorage.setItem('headerCollapsed', willCollapse ? '1' : '0'); } catch (e) {}
         syncHeaderAria();
-        updateStickyTop();
-        /* Nach dem Uebergang steht die endgueltige Kopfhoehe fest. */
-        setTimeout(updateStickyTop, 220);
         if (window.__propagateState) window.__propagateState();
         if (window.__syncUrl) window.__syncUrl();
     }
@@ -292,6 +287,8 @@
             : '';
     }
 
+    /* Der Inhalt scrollt in .page-scroll (Seitenrahmen), nicht im Fenster. */
+    var pageScroll = document.querySelector('.page-scroll');
     var current = 0;
     function multi() { return slides.length > 1; }
 
@@ -302,7 +299,7 @@
         if (counter) counter.textContent = (current + 1) + ' / ' + slides.length;
         if (prevBtn) prevBtn.disabled = current === 0;
         if (nextBtn) nextBtn.disabled = current === slides.length - 1;
-        if (html.classList.contains('mode-slides')) { try { window.scrollTo(0, 0); } catch (e) {} }
+        if (html.classList.contains('mode-slides') && pageScroll) pageScroll.scrollTop = 0;
         /* Vom Benutzer angesteuerte Folie in der Adresse festhalten (#slide-N, ohne
            neuen Verlaufseintrag): ueberlebt Neuladen und wird beim Sprachwechsel
            (i18n.js, __currentSlide) an die andere Sprachfassung weitergereicht. */
@@ -431,7 +428,7 @@
        weitergescrollt wird. */
     var scrollTimer = null, lastAnchorJump = 0;
     window.addEventListener('hashchange', function () { lastAnchorJump = Date.now(); });
-    window.addEventListener('scroll', function () {
+    (pageScroll || window).addEventListener('scroll', function () {
         if (html.classList.contains('mode-slides') || !slides.length) return;
         clearTimeout(scrollTimer);
         scrollTimer = setTimeout(function () {

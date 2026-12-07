@@ -55,6 +55,8 @@ public final class ExamRelevance {
 
     /** {@code meta.properties} key: comma-separated names of the variants. */
     static final String KEY_VARIANTS = "examVariants";
+    /** Optional short names of the variants for the choice in the header, in the same order. */
+    static final String KEY_VARIANT_LABELS = "examVariantLabels";
     /**
      * {@code meta.properties} key, default {@code true}: pages without a started
      * selection make no statement. {@code false}: all pages of the lecture do.
@@ -493,8 +495,9 @@ public final class ExamRelevance {
        ------------------------------------------------------------------ */
 
     /**
-     * {@code {"variants":[…],"noInfo":true,"show":true,"excluded":{"<variant>":[ids]},
-     * "info":{"<variant>":[ids of pages with information]},"pages":{"<page>":"<id>"}}}.
+     * {@code {"variants":[…],"labels":[short names of the variants],"noInfo":true,"show":true,"excluded":{"<variant>":[ids]},
+     * "info":{"<variant>":[ids of pages with information]},"pages":{"<page>":"<id>"},
+     * "outline":{"<page>":[[level,"<id>"|null],…]}}}.
      */
     static String dataJson(Path lectureDir, boolean shown) throws IOException {
         List<String> variants = variants(lectureDir);
@@ -505,6 +508,14 @@ public final class ExamRelevance {
         StringBuilder sb = new StringBuilder("{\"variants\":[");
         for (int i = 0; i < variants.size(); i++) {
             sb.append(i > 0 ? "," : "").append(quote(variants.get(i)));
+        }
+        // Kurznamen der Fassungen fuer die Auswahl in der Kopfzeile (sonst der Name selbst).
+        String rawLabels = MetaMerge.loadMap(lectureDir.resolve("meta.properties")).get(KEY_VARIANT_LABELS);
+        String[] labels = rawLabels == null ? new String[0] : rawLabels.split(",");
+        sb.append("],\"labels\":[");
+        for (int i = 0; i < variants.size(); i++) {
+            String label = i < labels.length && !labels[i].isBlank() ? labels[i].trim() : variants.get(i);
+            sb.append(i > 0 ? "," : "").append(quote(label));
         }
         sb.append("],\"noInfo\":").append(noInfo(lectureDir)).append(",\"show\":").append(shown);
         sb.append(",\"excluded\":{");
@@ -520,7 +531,34 @@ public final class ExamRelevance {
         for (Map.Entry<String, String> e : pageIds(lectureDir).entrySet()) {
             sb.append(n++ > 0 ? "," : "").append(quote(e.getKey())).append(':').append(quote(e.getValue()));
         }
+        // Ueberschriften jeder Seite als [Ebene, Kennung]: damit weiss das Seitenmenue auch fuer
+        // andere Seiten, ob dort noch irgendein Abschnitt klausurrelevant ist.
+        sb.append("},\"outline\":{");
+        n = 0;
+        for (Map.Entry<String, List<Heading>> e : pageOutlines(lectureDir).entrySet()) {
+            sb.append(n++ > 0 ? "," : "").append(quote(e.getKey())).append(":[");
+            int k = 0;
+            for (Heading h : e.getValue()) {
+                sb.append(k++ > 0 ? "," : "").append('[').append(h.level()).append(',')
+                        .append(h.sid() == null ? "null" : quote(h.sid())).append(']');
+            }
+            sb.append(']');
+        }
         return sb.append("}}").toString();
+    }
+
+    /** Page name → its headings (the first language that has the page wins), for the sidebar. */
+    static Map<String, List<Heading>> pageOutlines(Path lectureDir) throws IOException {
+        Map<String, List<Heading>> result = new LinkedHashMap<>();
+        for (Path file : pages(lectureDir)) {
+            String page = pageSlug(file);
+            List<Heading> hs = headings(TextIO.read(file));
+            // Nur Seiten mit Kennung an der ersten Ueberschrift koennen Angaben haben.
+            if (!result.containsKey(page) && !hs.isEmpty() && hs.get(0).sid() != null) {
+                result.put(page, hs);
+            }
+        }
+        return result;
     }
 
     private static String array(Set<String> items) {

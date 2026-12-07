@@ -20,6 +20,7 @@ Jede Seite einer Vorlesung – also jeder Eintrag im Seitenmenü – steht in ei
 Diese Seite hat Angaben, und im Tutorial ist die Anzeige eingeschaltet. Deshalb siehst Du hier:
 
 - **An jeder Überschrift ein Zeichen:** grüner Haken für „klausurrelevant“, rotes Kreuz für „nicht klausurrelevant“. Die Überschrift eines nicht relevanten Abschnitts ist außerdem gedämpft gefärbt – wie „[Ein Abschnitt zum Ausprobieren](#ein-abschnitt-zum-ausprobieren)“ weiter unten –, ebenso sein Eintrag im Inhaltsverzeichnis. Der Inhalt selbst bleibt unverändert.
+- **Im Seitenmenü links:** Eine Seite mit Angaben trägt den grünen Haken, sobald dort auch nur ein Abschnitt klausurrelevant ist. Ist auf der Seite nichts relevant, ist ihr Eintrag gedämpft gefärbt. Seiten ohne Angaben bleiben unverändert.
 - **In der Kopfzeile neben dem Sprachumschalter** den Schalter „Klausur“: Er blendet diese Kennzeichnung für die ganze Vorlesung ein oder aus. Die Inhalte selbst bleiben in jedem Fall vollständig zu sehen. Die Einstellung wandert beim Weiterklicken mit (Parameter `exam` in der Adresse).
 - Gibt es mehrere Fassungen, steht daneben die Auswahl der Fassung.
 
@@ -65,8 +66,9 @@ Beide Dateien gehören ins Repository. Sichtbar wird die Auswahl, wenn sie einge
 Braucht eine Vorlesung mehrere Fassungen – etwa für Bachelor und Master –, nennst Du sie in ihrer `meta.properties`:
 
     examVariants=Bachelor, Master
+    examVariantLabels=BA, MA
 
-Dann gibt es je Fassung eine Datei (`exam-bachelor.properties`, `exam-master.properties`), und in der Kopfzeile erscheint die Auswahl der Fassung – für Lesende wie im Bearbeitungsmodus. Ohne diese Zeile bleibt es bei einer Fassung.
+Dann gibt es je Fassung eine Datei (`exam-bachelor.properties`, `exam-master.properties`), und in der Kopfzeile erscheint die Auswahl der Fassung – für Lesende wie im Bearbeitungsmodus. Die zweite Zeile ist freiwillig: Sie gibt Kurznamen für die Auswahl in der Kopfzeile an, damit diese wenig Platz braucht; der volle Name erscheint als Tooltip. Ohne `examVariants` bleibt es bei einer Fassung.
 
 ## Vorgabe umkehren
 <!-- sid: tut006 -->

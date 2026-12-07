@@ -34,7 +34,6 @@
     --nav-width: 155px;
     --nav-width-collapsed: 48px;
     --header-height: 56px;
-    --sticky-top: calc(var(--header-height) + 4px);
     color-scheme: light;
 }
 
@@ -86,11 +85,36 @@ body {
         radial-gradient(circle at 100% 100%, rgba(232,163,61,0.07), transparent 40%),
         var(--color-bg);
     background-attachment: fixed;
+    /* SEITENRAHMEN: eine Spalte in Fensterhoehe aus Kopfzeile, Scrollbereich
+       (.page-scroll) und Fusszeile. Kopf- und Fusszeile nehmen ihre natuerliche
+       Hoehe - auch wenn sie umbrechen -, der Scrollbereich bekommt den Rest.
+       Kein Skript rechnet Hoehen um; das Fenster selbst scrollt nicht. */
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    /* Platz fuer den fest fixierten Footer (Hoehe wird per JS gesetzt). */
-    padding-bottom: var(--footer-height, 2.4rem);
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+
+/* Der einzige scrollende Bereich: volle Fensterbreite (der Scrollbalken steht
+   am rechten Fensterrand), zwischen Kopf- und Fusszeile. Als Groessen-Container
+   liefert er seine sichtbare Hoehe als 100cqh - daran haengt das Seitenmenue. */
+.page-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-x: auto;
+    overflow-y: scroll;
+    container-type: size;
+    outline: none;
+    /* Sprungmarken innerhalb einer Seite (Inhaltsverzeichnis, Anker) gleiten,
+       statt zu springen - so bleibt nachvollziehbar, wohin es geht. Im
+       Folienmodus wechselt ein Anker die Folie; dort scrollt ohnehin nichts. */
+    scroll-behavior: smooth;
+    scroll-padding-top: 1.25rem;
+    scrollbar-width: auto;
+    scrollbar-color: var(--color-border) transparent;
 }
 
 a {
@@ -111,8 +135,9 @@ a:hover {
     background: var(--color-surface);
     border-bottom: 3px solid transparent;
     border-image: linear-gradient(90deg, var(--color-primary) 0%, var(--color-primary-light) 55%, var(--color-warm) 100%) 1;
-    position: sticky;
-    top: 0;
+    /* Steht im Seitenrahmen (body) ueber dem Scrollbereich - klebt nicht mehr. */
+    position: relative;
+    flex: 0 0 auto;
     z-index: 100;
     box-shadow: 0 2px 6px rgba(0,0,0,0.08);
 }
@@ -143,7 +168,7 @@ a:hover {
    Ausgeklappt -> Doppelpfeil nach oben ("einklappen"); eingeklappt -> nach
    unten ("ausklappen"). Eingeklappt bleibt nur der Umschalter stehen, der Rest
    der Kopfzeile (Logo, Start, Suche, Ansicht, Sprache, Drucken) wird
-   ausgeblendet. Die Kopfhoehe geht in --sticky-top ein (siehe footer.ftl). */
+   ausgeblendet. */
 .header-toggle-bar {
     display: flex;
     align-items: center;
@@ -352,9 +377,13 @@ a:hover {
     border: none;
     border-radius: 0;
     overflow: hidden;
+    /* Bleibt beim Scrollen des Inhalts stehen und ist genau so hoch wie der
+       sichtbare Scrollbereich (100cqh, Container .page-scroll); laengere Menues
+       scrollen in .nav-scroll. Die erste Zeile gilt nur fuer Browser ohne cqh. */
     position: sticky;
-    top: var(--sticky-top);
-    max-height: calc(100vh - var(--sticky-top) - 0.75rem);
+    top: 0;
+    max-height: 100vh;
+    max-height: 100cqh;
     display: flex;
     flex-direction: column;
 }
@@ -1010,33 +1039,21 @@ html[data-theme="dark"] .map .leaflet-tile-pane {
     font-size: 0.9rem;
 }
 
-html {
-    scroll-padding-top: calc(var(--sticky-top) + 1.25rem);
-    /* Sprungmarken innerhalb einer Seite (Inhaltsverzeichnis, Anker) gleiten,
-       statt zu springen - so bleibt nachvollziehbar, wohin es geht.
-       scroll-padding-top oben sorgt dafuer, dass das Ziel nicht unter der
-       Kopfzeile landet. Im Folienmodus wechselt ein Anker die Folie; dort
-       scrollt ohnehin nichts. */
-    scroll-behavior: smooth;
-    overflow-y: scroll;
-    scrollbar-width: auto;
-    scrollbar-color: var(--color-border) transparent;
-}
 
 /* Wer im System "Bewegung reduzieren" gewaehlt hat, bekommt den Sprung ohne
    Animation - inklusive der Sprünge, die das Skript selbst ausloest. */
 @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
+    .page-scroll { scroll-behavior: auto; }
 }
 
-html::-webkit-scrollbar { width: 14px; }
-html::-webkit-scrollbar-track { background: var(--color-accent); }
-html::-webkit-scrollbar-thumb {
+.page-scroll::-webkit-scrollbar { width: 14px; }
+.page-scroll::-webkit-scrollbar-track { background: var(--color-accent); }
+.page-scroll::-webkit-scrollbar-thumb {
     background: var(--color-primary-light);
     border: 3px solid var(--color-accent);
     border-radius: 8px;
 }
-html::-webkit-scrollbar-thumb:hover { background: var(--color-primary-light); }
+.page-scroll::-webkit-scrollbar-thumb:hover { background: var(--color-primary-light); }
 
 .page-article h1 > a[id],
 .page-article h2 > a[id],
@@ -1143,10 +1160,9 @@ a.citation {
    ============================================================ */
 
 .site-footer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    /* Letzte Zeile des Seitenrahmens (body): immer sichtbar, ohne feste Verankerung. */
+    position: relative;
+    flex: 0 0 auto;
     z-index: 90;
     border-top: 1px solid var(--color-border);
     background: var(--color-surface);
@@ -1177,6 +1193,12 @@ a.citation {
     padding: 0.4rem 0.5rem;
     border-radius: 4px;
     transition: background 0.15s, color 0.15s;
+}
+
+/* Die beiden Druckknoepfe (Drucken / mit Loesungen drucken, js/print-solutions.js)
+   stehen dicht nebeneinander: der Abstand der Kopfzeile (gap) entfaellt. */
+.nav-print + .nav-print-solutions {
+    margin-left: -0.45rem;
 }
 
 .nav-print:hover {
@@ -1579,6 +1601,7 @@ html.mode-slides .slide.active {
     display: block;
     padding: 1.75rem 2.25rem 5rem;   /* unten Platz fuer die Pfeile */
     min-height: calc(100vh - var(--header-height) - 2.5rem);
+    min-height: 100cqh;   /* fuellt den sichtbaren Scrollbereich (.page-scroll) */
 }
 
 html.mode-slides .slide-inner {
@@ -1849,6 +1872,16 @@ html[data-theme="dark"] .hljs-strong { color: #c9d1d9; }
         color: #000;
         font-size: 10pt;
         line-height: 1.4;
+        /* Seitenrahmen aufheben: gedruckt wird der ganze Inhalt, nicht der Ausschnitt. */
+        display: block;
+        height: auto;
+        overflow: visible;
+    }
+
+    .page-scroll {
+        display: block;
+        overflow: visible;
+        container-type: normal;
     }
 
     .page-wrapper {
@@ -2295,8 +2328,8 @@ mjx-container[display="true"] > svg {
    Gekennzeichnet wird nur auf Seiten mit Angaben, und nur an den Ueberschriften:
    ein Zeichen rechts daneben (.exam-mark: gruener Haken bzw. rotes Kreuz), dazu
    eine gedaempfte Faerbung der nicht relevanten Ueberschrift (.exam-off), ihres
-   Eintrags im Inhaltsverzeichnis und einer ganz ausgenommenen Seite im
-   Seitenmenue. Der Inhalt selbst bleibt immer unveraendert und sichtbar. Der
+   Eintrags im Inhaltsverzeichnis. Im Seitenmenue traegt eine Seite den gruenen
+   Haken, sobald dort irgendein Abschnitt relevant ist, sonst ist sie gedaempft. Der Inhalt selbst bleibt immer unveraendert und sichtbar. Der
    Schalter in der Kopfzeile blendet nur diese Kennzeichnung aus (html.exam-quiet). */
 .exam-mark {
     display: inline-block; width: 0.85em; height: 0.85em; margin-left: 0.45em; vertical-align: -0.06em;
@@ -2304,26 +2337,39 @@ mjx-container[display="true"] > svg {
 }
 .exam-mark-on { stroke: #2ea043; }
 .exam-mark-off { stroke: #d73a49; }
-html.exam-quiet .page-article .exam-mark { display: none; }
+html.exam-quiet .page-article .exam-mark, html.exam-quiet .sidebar-nav .exam-mark { display: none; }
 html:not(.exam-quiet) .page-article h1.exam-off, html:not(.exam-quiet) .page-article h2.exam-off, html:not(.exam-quiet) .page-article h3.exam-off,
 html:not(.exam-quiet) .page-article h1.exam-off .heading-num, html:not(.exam-quiet) .page-article h2.exam-off .heading-num,
 html:not(.exam-quiet) .page-article h3.exam-off .heading-num { color: var(--color-text-light); }
-html:not(.exam-quiet) .page-toc li.exam-off > a, html:not(.exam-quiet) .sidebar-nav a.exam-off { color: var(--color-text-light); }
-/* Schalter fuer die ganze Vorlesung in der Kopfzeile, vor dem Sprachumschalter. */
-.exam-controls { display: inline-flex; align-items: stretch; gap: 0.4rem; }
+html:not(.exam-quiet) .page-toc li.exam-off > a { color: var(--color-text-light); }
+/* Seitenmenue: Haken am rechten Rand des Eintrags; eine Seite ohne relevante Abschnitte ist ausgegraut. */
+html:not(.exam-quiet) .sidebar-nav nav a.exam-off { color: var(--color-text-light); opacity: 0.55; }
+html:not(.exam-quiet) .sidebar-nav nav a.exam-on { position: relative; padding-right: 1.7rem; }
+.sidebar-nav nav a .exam-mark { position: absolute; right: 0.6rem; top: 0.72rem; margin: 0; }
+/* Schalter fuer die ganze Vorlesung in der Kopfzeile, vor dem Sprachumschalter:
+   ein zusammenhaengendes Element wie .lang-switch - links der Schalter "Klausur",
+   daran ohne Luecke die Auswahl der Fassung, getrennt nur durch eine Randlinie. */
+.exam-controls {
+    display: inline-flex; align-items: stretch;
+    border: 1px solid var(--color-border); border-radius: 4px; overflow: hidden;
+}
 .exam-toggle {
     display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.6rem;
     font-size: 0.8rem; font-weight: 600; line-height: 15px; font-family: inherit; cursor: pointer;
-    border: 1px solid var(--color-border); border-radius: 4px;
+    border: none; border-radius: 0;
     background: var(--color-surface); color: var(--color-text-light);
 }
 .exam-toggle .exam-mark { margin: 0; width: 13px; height: 13px; stroke: currentColor; }
 .exam-toggle:hover { background: var(--color-hover-bg); color: var(--color-hover-fg); }
-.exam-toggle[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.exam-toggle[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
 .site-header .exam-variant {
-    font-family: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.4rem; border-radius: 4px;
-    border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-light); cursor: pointer;
+    font-family: inherit; font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.4rem; border-radius: 0;
+    border: none; background: var(--color-surface); color: var(--color-text-light); cursor: pointer;
 }
+.site-header .exam-toggle + .exam-variant { border-left: 1px solid var(--color-border); }
+/* Mit Fassungsauswahl wird es in der Kopfzeile eng: das Suchfeld gibt etwas Breite ab,
+   damit die Kopfzeile einzeilig bleibt. */
+.site-header .print-search-group:has(.exam-variant) .header-search input { width: 110px; }
 .exam-bar {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 1.2em;
     margin: 0.6em 0 1em; padding: 0.5em 0.9em; font-size: 0.9em;

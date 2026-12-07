@@ -1001,6 +1001,7 @@ and `examShow=true` is set.
 | `meta.properties` of the lecture | Meaning |
 |------|---------|
 | `examVariants=Bachelor, Master` | several versions: one file each (`exam-bachelor.properties`, …), offered as a choice in the bar and in editing mode. Without it there is one version. |
+| `examVariantLabels=BA, MA` | optional short names for that choice in the header, in the same order (the full name stays as tooltip and in the file names). |
 | `examNoInfo=false` | all pages of the lecture count as pages with information. Default `true`: only pages with a started selection do. |
 | `examShow=true` | show the selection to readers – for the lecture, or site-wide in `content/meta.properties` (the lecture's value wins). Default `false`: nothing appears, however much has been selected. Editing does not depend on it. |
 
@@ -1008,8 +1009,9 @@ and `examShow=true` is set.
 `[<lecture>/]exam-data.js` (`null` if the lecture has none or does not show it; `js/exam.js` is
 then not even fetched). On pages with information every heading gets a sign to its right – a
 green tick for relevant, a red cross for not relevant – and the heading of a section that is not
-relevant is coloured in a muted tone, as is its entry in the table of contents and a wholly
-excluded page in the sidebar. The content itself is left as it is.
+relevant is coloured in a muted tone, as is its entry in the table of contents. In the sidebar a
+page with information carries the green tick as soon as a single section of it is relevant; a
+page on which nothing is relevant is muted. The content itself is left as it is.
 
 For the lecture as a whole, the header gets a switch next to the language switch that shows or
 hides this marking – the content is always shown in full, whatever the switch says – and, if
@@ -1025,7 +1027,7 @@ classes.
 ### Smooth scrolling
 
 Links to a target on the same page (the `[TOC]`, heading anchors) scroll there smoothly rather
-than jumping; `scroll-padding-top` keeps the target clear of the sticky header. Readers who
+than jumping; the page scrolls in `.page-scroll` between header and footer, so a target is never hidden behind the header. Readers who
 have asked their system for reduced motion (`prefers-reduced-motion`) get the instant jump.
 
 ### Syntax highlighting

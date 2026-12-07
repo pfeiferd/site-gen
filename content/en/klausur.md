@@ -20,6 +20,7 @@ Every page of a lecture – i.e. every entry of the sidebar – is in one of two
 This page has information, and the display is switched on in the tutorial. That is why you see here:
 
 - **A sign at every heading:** a green tick for "relevant for the exam", a red cross for "not relevant for the exam". The heading of a section that is not relevant is also coloured in a muted tone – like "[A section to try it out](#a-section-to-try-it-out)" further down –, and so is its entry in the table of contents. The content itself stays unchanged.
+- **In the sidebar on the left:** a page with information carries the green tick as soon as a single section of it is relevant. If nothing on the page is relevant, its entry is coloured in a muted tone. Pages without information stay unchanged.
 - **In the header next to the language switch** the switch "Exam": it shows or hides this marking for the whole lecture. The content itself always stays fully visible. The setting travels along as you click on (parameter `exam` in the address).
 - If there are several versions, the choice of the version is next to it.
 
@@ -65,8 +66,9 @@ Both files belong in the repository. The selection becomes visible once it is ch
 If a lecture needs several versions – for bachelor's and master's students, say – name them in its `meta.properties`:
 
     examVariants=Bachelor, Master
+    examVariantLabels=BA, MA
 
-Then there is one file per version (`exam-bachelor.properties`, `exam-master.properties`), and the choice of the version appears in the header – for readers as well as in editing mode. Without this line there is a single version.
+Then there is one file per version (`exam-bachelor.properties`, `exam-master.properties`), and the choice of the version appears in the header – for readers as well as in editing mode. The second line is optional: it gives short names for the choice in the header so that it needs little room; the full name appears as a tooltip. Without `examVariants` there is a single version.
 
 ## Reversing the default
 <!-- sid: tut006 -->

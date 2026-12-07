@@ -10,12 +10,14 @@
  * Auswahl der Vorlesung als window.EXAM_DATA neben die Seiten (exam-data.js):
  *
  *   { variants: ["Bachelor", "Master"] | [""],
+ *     labels:   ["BA", "MA"],                    // Kurznamen fuer die Auswahl (sonst wie variants)
  *     noInfo:   true,                            // Vorgabe: Seiten ohne Angaben sagen nichts
  *     show:     true,                            // false nur im Bearbeitungsmodus: die Anzeige
  *                                                // ist nicht eingeschaltet (examShow=true fehlt)
  *     excluded: { "<fassung>": ["<sid>", ...] }, // nicht klausurrelevant
  *     info:     { "<fassung>": ["<sid>", ...] }, // Seiten mit Angaben (sid der ersten Ueberschrift)
- *     pages:    { "<seite>": "<sid der ersten Ueberschrift>" } }
+ *     pages:    { "<seite>": "<sid der ersten Ueberschrift>" },
+ *     outline:  { "<seite>": [[ebene, "<sid>" | null], ...] } }  // Ueberschriften jeder Seite
  *
  * Drei Zustaende: Eine Seite (= ein Eintrag im Seitenmenue) macht zunaechst
  * KEINE ANGABE - dann erscheint hier nichts. Hat sie Angaben, ist dort alles
@@ -26,7 +28,9 @@
  *   - jede Ueberschrift bekommt rechts ein Zeichen: gruener Haken = klausurrelevant,
  *     rotes Kreuz = nicht klausurrelevant; die Ueberschrift eines nicht relevanten
  *     Abschnitts ist ausserdem gedaempft gefaerbt, ebenso sein Eintrag im
- *     Inhaltsverzeichnis und eine ganz ausgenommene Seite im Seitenmenue. Der
+ *     Inhaltsverzeichnis.
+ *   - im Seitenmenue traegt der Eintrag einer Seite den gruenen Haken, sobald dort auch
+ *     nur ein Abschnitt klausurrelevant ist; ist nichts relevant, ist er gedaempft gefaerbt. Der
  *     Inhalt selbst bleibt unveraendert und ist immer vollstaendig zu sehen.
  *
  * Fuer die ganze Vorlesung, in der Kopfzeile neben dem Sprachumschalter:
@@ -190,6 +194,25 @@
         return isOff(n) || (n.children.length > 0 && n.children.every(allOff));
     }
 
+    /* Ist auf dieser Seite gar nichts relevant? */
+    function pageOff() {
+        return nodes.filter(function (n) { return !n.parent; }).every(allOff);
+    }
+    /* Dasselbe fuer eine andere Seite der Vorlesung, aus ihren Ueberschriften (data.outline). */
+    function outlineOff(page, sid) {
+        var list = (data.outline || {})[page];
+        if (!list || !list.length) return !!E[sid];
+        var roots = [], st = [];
+        list.forEach(function (h) {
+            var n = { level: h[0], sid: h[1], children: [] };
+            while (st.length && st[st.length - 1].level >= n.level) st.pop();
+            if (st.length) st[st.length - 1].children.push(n); else roots.push(n);
+            st.push(n);
+        });
+        function off(n) { return (!!n.sid && !!E[n.sid]) || (n.children.length > 0 && n.children.every(off)); }
+        return roots.every(off);
+    }
+
     /* Hat die Seite in der Fassung v Angaben? Die erste Ueberschrift steht fuer die Seite. */
     function marked(v) {
         var sid = nodes[0].sid;
@@ -245,13 +268,19 @@
             if (n && a.parentNode) a.parentNode.classList.toggle('exam-off', show && allOff(n));
         });
 
-        // Seitenmenue: ganze Seiten; im Bearbeitungsmodus ausserdem, welche Seiten Angaben haben.
+        // Seitenmenue: Haken, sobald auf der Seite irgendetwas relevant ist, sonst gedaempft;
+        // im Bearbeitungsmodus ausserdem, welche Seiten Angaben haben.
+        [].forEach.call(document.querySelectorAll('.sidebar-nav .nav-scroll .exam-mark'), function (e) { e.remove(); });
+        var here = (/([^\/]+)\.html$/.exec(location.pathname) || [])[1] || 'index';
         [].forEach.call(document.querySelectorAll('.sidebar-nav .nav-scroll a[href]'), function (a) {
             var m = /([^\/?#]+)\.html(?:[?#].*)?$/.exec(a.getAttribute('href'));
             var sid = m ? data.pages[m[1]] : null;
             var info = !!sid && (data.noInfo === false || (data.info[variant] || []).indexOf(sid) >= 0);
-            a.classList.toggle('exam-off', info && !!E[sid]);
+            var off = info && (m[1] === here ? pageOff() : outlineOff(m[1], sid));
+            a.classList.toggle('exam-off', off);
+            a.classList.toggle('exam-on', info && !off);
             a.classList.toggle('exam-has-info', EDIT && info);
+            if (info && !off) a.appendChild(mark(false));
         });
 
         if (EDIT) nodes.forEach(function (n) {
@@ -275,12 +304,15 @@
         var anchor = document.querySelector('.site-header .lang-switch');
         if (!anchor || !(EDIT || lectureHasInfo())) return;
         controls = el('div', 'exam-controls');
+        var sel = null;
         if (data.variants.length > 1) {
-            var sel = el('select', 'exam-variant');
+            sel = el('select', 'exam-variant');
             sel.title = t('title') + ' – ' + t('variant');
             sel.setAttribute('aria-label', t('title') + ' – ' + t('variant'));
-            data.variants.forEach(function (v) {
-                var o = el('option', null, v);
+            data.variants.forEach(function (v, i) {
+                // Kurzname (examVariantLabels) spart Platz in der Kopfzeile; der volle Name als Tooltip.
+                var o = el('option', null, (data.labels || [])[i] || v);
+                o.title = v;
                 o.value = v;
                 o.selected = v === variant;
                 sel.appendChild(o);
@@ -291,14 +323,13 @@
                 render();
                 shareState();
             });
-            controls.appendChild(sel);
         }
         // Der Schalter gehoert zur Anzeige fuer Lesende: ohne examShow=true gibt es ihn
         // nicht (das betrifft hier nur den Bearbeitungsmodus - Lesende bekommen dieses
         // Skript dann gar nicht), und die Kennzeichnung ist dort immer zu sehen.
         if (data.show === false) {
             html.classList.remove('exam-quiet');
-            if (controls.firstChild) anchor.parentNode.insertBefore(controls, anchor);
+            if (sel) { controls.appendChild(sel); anchor.parentNode.insertBefore(controls, anchor); }
             return;
         }
         var btn = el('button', 'exam-toggle');
@@ -315,7 +346,9 @@
             shareState();
         });
         sync();
+        // Erst der Schalter, daran ohne Luecke die Auswahl der Fassung.
         controls.appendChild(btn);
+        if (sel) controls.appendChild(sel);
         anchor.parentNode.insertBefore(controls, anchor);
         // Merker fuer i18n.js: ab jetzt "exam" (und ggf. "examv") an alle Links haengen.
         html.classList.add('has-exam');

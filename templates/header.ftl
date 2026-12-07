@@ -455,6 +455,12 @@
     </div>
 </header>
 
+<#-- Seitenrahmen: body ist eine Spalte in Fensterhoehe aus Kopfzeile, diesem
+     Scrollbereich und Fusszeile (style.css, "SEITENRAHMEN"). Nur dieser Bereich
+     scrollt; seine Hoehe verteilt der Browser selbst - kein Skript rechnet
+     Kopf- oder Fusshoehe um. tabindex macht ihn fokussierbar, damit die
+     Tastatur (Pfeile, Bild auf/ab, Leertaste) den Inhalt scrollt. -->
+<div class="page-scroll" tabindex="-1">
 <div class="page-wrapper">
     <#if hasSidebar>
     <div class="sidebar-col">
