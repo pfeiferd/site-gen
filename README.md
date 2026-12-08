@@ -74,14 +74,18 @@ sudo apt-get install --no-install-recommends texlive-pictures preview-latex-styl
 mvn clean package
 ```
 
-The result is placed in `target/website/`. To view it, start a local web server
-(relative paths do not work over `file://`):
+The result is placed in `target/website/`. To view it, open `target/website/index.html`
+directly in the browser – no web server is needed; navigation, search, formulas and diagrams
+all work from the file system.
 
-```bash
-cd target/website && python3 -m http.server 8080
-```
+Two things need a server:
 
-Then open `http://localhost:8080`.
+- **Interactive SQL blocks** – browsers do not load WebAssembly modules over `file://`. Any
+  static server will do, e.g. `cd target/website && python3 -m http.server 8080`, then open
+  `http://localhost:8080`.
+- **Editing the exam relevance** – `mvn exec:exec@exam-edit` starts the local editing server
+  (see [Exam relevance of sections](#exam-relevance-of-sections)); it serves the built site,
+  SQL blocks included.
 
 ## A content repository of its own
 
@@ -366,6 +370,16 @@ the menu/sidebar.
 publish=false
 ```
 
+A `meta.properties` can also switch off **single pages** of the folders below it, without
+touching the pages themselves: `publish.<page>=false`, with the file name without `.md`. This
+is handy for variants of a page that alternate – e.g. two versions of an exercise sheet, of
+which only one is offered per term:
+
+```properties
+# content/<lecture>/meta.properties – offer variant 1, keep variant 2 in the repository
+publish.aufgabe1v2=false
+```
+
 The start page is subject to the same rule: `publish=false` in `content/index.md` leaves the
 site without a baked `index.html`, which is what turns the site root into a redirect into the
 lecture – see [One lecture without a lecture folder](#one-lecture-without-a-lecture-folder).
@@ -549,7 +563,8 @@ downloads under `files/` (which are not `.md` anyway).
 On content pages (`navgroup=docs`) the headings are numbered automatically – `1`, `1.1`,
 `1.1.1` – by `page.ftl`. The page's **first** heading is left out (that is the page title),
 and the levels are counted relative to the highest level that actually occurs, so a page
-starting at `##` still begins at `1`. The `[TOC]` lists the plain heading text without the
+starting at `##` still begins at `1`. Headings down to `####` take part, which gives three levels below the
+page title (chapter, section, subsection). The `[TOC]` lists the plain heading text without the
 numbers.
 
 Numbering suits a page that *is* an outline. A page that is a **list** – a news page whose

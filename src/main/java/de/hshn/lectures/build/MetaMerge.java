@@ -98,12 +98,17 @@ public final class MetaMerge {
         // publish=false an dieser Datei ODER an einem uebergeordneten meta.properties
         // (global/<lecture>/<lang>) -> Seite wird NICHT gestaged (kein Output, kein
         // Menue-Eintrag). Uebergeordnetes false uebersteuert. Default: published.
-        if (!isPublished(file.getParent(), fileFm)) {
+        String fileName = file.getFileName().toString();
+        String pageName = fileName.endsWith(".md") ? fileName.substring(0, fileName.length() - 3) : fileName;
+        if (!isPublished(file.getParent(), pageName, fileFm)) {
             return;
         }
 
         Map<String, String> merged = new LinkedHashMap<>();
         applyMetaChain(file.getParent(), merged);   // directory cascade (low → high)
+        // Die Schalter fuer einzelne Seiten (publish.<seite>) sind hier ausgewertet und
+        // gehoeren nicht ins Front matter der Seiten.
+        merged.keySet().removeIf(k -> k.startsWith(PAGE_SWITCH));
         parseInto(split[0], merged);                 // file's own front matter wins
 
         // Sprache aus dem Ordnernamen ableiten (de/en) – nicht mehr redundant im
@@ -173,16 +178,23 @@ public final class MetaMerge {
      * A page is published unless {@code publish=false} appears at any level: the
      * file's own front matter or any {@code meta.properties} from {@code contentDir}
      * down to {@code dir} (a higher-level {@code false} overrides lower levels).
+     * A {@code meta.properties} can also switch off a single page of the folders below
+     * it: {@code publish.<page>=false}, with the file name without {@code .md} - e.g.
+     * to offer only one of several variants of an exercise sheet.
      */
-    private boolean isPublished(Path dir, Map<String, String> fileFm) throws IOException {
+    private boolean isPublished(Path dir, String pageName, Map<String, String> fileFm) throws IOException {
         for (Path d = dir; d != null && d.startsWith(contentDir); d = d.getParent()) {
-            if (isFalse(loadMap(d.resolve(META)).get("publish"))) {
+            Map<String, String> meta = loadMap(d.resolve(META));
+            if (isFalse(meta.get("publish")) || isFalse(meta.get(PAGE_SWITCH + pageName))) {
                 return false;
             }
             if (d.equals(contentDir)) break;
         }
         return !isFalse(fileFm.get("publish"));
     }
+
+    /** Prefix of the keys that switch single pages on or off: {@code publish.<page>=false}. */
+    static final String PAGE_SWITCH = "publish.";
 
     static boolean isFalse(String value) {
         return value != null && value.trim().equalsIgnoreCase("false");

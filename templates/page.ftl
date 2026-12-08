@@ -486,7 +486,7 @@
                  wird einzeln ("f" = nur erstes Vorkommen) ersetzt und dabei voruebergehend
                  markiert, damit die naechste Ersetzung die naechste Wiederholung trifft. -->
             <#assign seenIds = {}>
-            <#list body?matches("<h([123])><a href=\"#([^\"]*)\" id=\"([^\"]+)\"></a>(.*?)</h\\1>") as m>
+            <#list body?matches("<h([1234])><a href=\"#([^\"]*)\" id=\"([^\"]+)\"></a>(.*?)</h\\1>") as m>
                 <#assign hid = m?groups[3]>
                 <#assign cnt = (seenIds[hid]!0) + 1>
                 <#assign seenIds = seenIds + {hid: cnt}>
@@ -498,7 +498,7 @@
                 <#-- Inhaltsverzeichnis automatisch aus den Ueberschriften nach dem Marker bauen. -->
                 <#assign afterMarker = body?split("<p>[TOC]</p>")[1]>
                 <#assign hs = []>
-                <#list afterMarker?matches("<h([123])><a href=\"#[^\"]*\" id=\"([^\"]+)\"></a>(.*?)</h\\1>") as m>
+                <#list afterMarker?matches("<h([1234])><a href=\"#[^\"]*\" id=\"([^\"]+)\"></a>(.*?)</h\\1>") as m>
                     <#assign hs = hs + [{"level": m?groups[1]?number, "id": m?groups[2], "text": m?groups[3]?replace("<[^>]+>", "", "r")}]>
                 </#list>
                 <#if (hs?size > 0)>
@@ -531,6 +531,8 @@
                     <#assign body = body?replace("<p>[TOC]</p>", "")>
                 </#if>
             </#if>
+            <#-- Gegliedert wird ueber drei Ebenen unter dem Seitentitel: Kapitel (##), Abschnitt
+                 (###) und Unterabschnitt (####) - Nummern der Form 3, 3.4 und 3.4.1. -->
             <#-- Abschnittsueberschriften automatisch durchnummerieren (nur Vorlesungsseiten).
                  Mit "headingNumbers=false" laesst sich die Gliederung abschalten - im
                  Frontmatter einer einzelnen Seite oder, fuer einen ganzen Ordner bzw.
@@ -539,7 +541,7 @@
                  Nachrichtenseite, deren Abschnitte Meldungen sind. -->
             <#if (content.navgroup!"") == "docs" && (content.headingNumbers!"true") != "false">
                 <#assign allH = []>
-                <#list body?matches("<h([123])><a href=\"#[^\"]*\" id=\"([^\"]+)\"></a>(.*?)</h\\1>") as m>
+                <#list body?matches("<h([1234])><a href=\"#[^\"]*\" id=\"([^\"]+)\"></a>(.*?)</h\\1>") as m>
                     <#assign allH = allH + [{"full": m?groups[0], "level": m?groups[1]?number, "id": m?groups[2], "text": m?groups[3]}]>
                 </#list>
                 <#if (allH?size > 1)>

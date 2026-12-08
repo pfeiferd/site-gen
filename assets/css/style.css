@@ -529,13 +529,16 @@ a:hover {
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.03em;
-    padding: 0.45rem 0.75rem;
+    /* Rechts und zwischen Icon und Text etwas enger, damit kurze Titel wie
+       "Datenbanken 2" in der schmalen Leiste auf eine Zeile passen. */
+    padding: 0.45rem 0.5rem 0.45rem 0.75rem;
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: 0.4rem;
 }
 
 .product-label-text {
+    letter-spacing: 0;
     font-size: 0.87rem;
     color: var(--color-primary);
 }
@@ -630,6 +633,15 @@ a:hover {
     font-weight: 600;
     color: var(--color-primary-dark);
     margin-top: 1rem;
+    margin-bottom: 0.3rem;
+}
+
+/* Unterabschnitt (#### im Markdown): dritte Gliederungsebene, Nummern wie 3.4.1. */
+.page-article h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-primary-dark);
+    margin-top: 0.9rem;
     margin-bottom: 0.3rem;
 }
 
