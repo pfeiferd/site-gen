@@ -7,6 +7,10 @@
 </#function>
 
         <article class="page-article">
+            <#if (content.neverDeploy)?? && content.neverDeploy == "true">
+            <p class="never-deploy-banner" role="note"><strong data-i18n="neverDeploy.title">Interne Seite</strong>
+                <span data-i18n="neverDeploy.text">– nur im lokalen Build vorhanden, wird nicht ausgeliefert.</span></p>
+            </#if>
             <#assign body = content.body>
             <#-- Karte: ein ```map-Block wird zu einem Kartenfeld (Leaflet).
                  Kopfzeilen im Block stellen die Karte ein (height, center, zoom,

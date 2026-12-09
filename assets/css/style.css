@@ -2280,6 +2280,19 @@ mjx-container[display="true"] > svg {
     html.print-solutions .quiz-options li.quiz-print-ok label > span::after { content: " \2713"; color: #1a7f37; font-weight: 700; }
 }
 
+/* Interne Seite (neverDeploy=true): Hinweis ueber dem Inhalt, nur im lokalen Build. */
+.page-article .never-deploy-banner {
+    margin: 0 0 1.2em;
+    padding: 0.5em 0.9em;
+    border: 1px solid #b3261e;
+    border-left-width: 4px;
+    border-radius: 6px;
+    background: #fdecea;
+    color: #8c1d18;
+    font-size: 0.95em;
+}
+@media print { .page-article .never-deploy-banner { display: none; } }
+
 /* Interaktive Demos (```demo im Markdown, Aufbau siehe page.ftl, Verhalten
    js/demo.js). Rahmen wie bei den SQL-Editoren; die Flaeche .demo-stage
    bespielt das Skript der jeweiligen Demo. Die Klassen darunter gehoeren zu den

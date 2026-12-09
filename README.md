@@ -295,6 +295,38 @@ non-blank content of the file, and every non-blank line in between is a `key=val
 The **JBake notation** (second example: the lines up to `~~~~~~`) still works unchanged.
 Internally the build always hands JBake the second form.
 
+### Internal pages (`neverDeploy`)
+
+A page with `neverDeploy=true` in its front matter is **internal** - e.g. a sample solution
+that the authors want to read in the generated site but that must not reach the students:
+
+```markdown
+<!--
+title=Solution 1
+navorder=09
+neverDeploy=true
+-->
+```
+
+- In a **local build** the page is generated like any other. It shows a red banner
+  ("Interne Seite"), and its HTML carries the marker `<meta name="never-deploy" content="true">`
+  (so does the search page, which contains the text of all pages).
+- In a **build for delivery** the page is left out exactly as if it had `publish=false`: no
+  HTML, no menu entry, not in the search. A build counts as a delivery build if the environment
+  variable `SITE_DEPLOY` is `true`, or - when `SITE_DEPLOY` is not set - if it runs in a CI
+  system (`CI=true`, set by GitHub Actions, GitLab CI and most others themselves).
+  `SITE_DEPLOY=false` forces a local-style build even in CI.
+- As a second line of defence a delivery workflow should refuse a site that contains the
+  marker, in case it was built somewhere else:
+
+  ```bash
+  if grep -rl --include='*.html' 'name="never-deploy"' target/website; then
+    echo "Internal pages (neverDeploy) in the site - not delivering."; exit 1
+  fi
+  ```
+
+`neverDeploy=true` in a `meta.properties` marks all pages of that folder and below.
+
 ### Lectures and the meta.properties cascade
 
 Recurring metadata is not repeated in every `.md` but stored in `meta.properties` files.

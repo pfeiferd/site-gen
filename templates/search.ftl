@@ -52,6 +52,9 @@
             <#if !first>,</#if><#assign first = false>{"id":"${id?js_string}","page":"${page?js_string}","section":"${section?js_string}","body":"${body?js_string}","lecture":"${lecture?js_string}","lang":"${lang?js_string}"}
         </#macro>
         var SEARCH_DOCS=[
+        <#-- Die Suchseite enthaelt den Text aller Seiten - auch der internen. Dann traegt
+             auch sie die Marke, an der ein Auslieferungs-Workflow die Site ablehnt. -->
+        <#list published_pages as pg><#if (pg.neverDeploy)?? && pg.neverDeploy == "true"><meta name="never-deploy" content="true"><#break></#if></#list>
         <#list published_pages as pg>
             <#-- Die Suchseite selbst nicht indizieren. -->
             <#if (pg.type!"") == "search"><#continue></#if>

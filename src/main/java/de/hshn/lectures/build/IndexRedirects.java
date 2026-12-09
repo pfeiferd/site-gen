@@ -201,6 +201,8 @@ public final class IndexRedirects {
                 if (!name.endsWith(".md")) continue;
                 Map<String, String> fm = frontMatter(f);
                 if (isFalse(fm.get("publish"))) continue;
+                // Interne Seiten gibt es in der Auslieferung nicht - dorthin darf keine Umleitung zeigen.
+                if (Deploy.isTrue(fm.get(Deploy.NEVER_DEPLOY)) && Deploy.isDeployBuild()) continue;
                 long order = parseOrder(fm.get("navorder"));
                 // Lowest navorder wins; ties broken by file name for stability.
                 if (order < bestOrder || (order == bestOrder && (bestName == null || name.compareTo(bestName) < 0))) {

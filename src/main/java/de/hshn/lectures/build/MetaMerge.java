@@ -110,6 +110,12 @@ public final class MetaMerge {
         // gehoeren nicht ins Front matter der Seiten.
         merged.keySet().removeIf(k -> k.startsWith(PAGE_SWITCH));
         parseInto(split[0], merged);                 // file's own front matter wins
+        // Einheitlich "true"/fehlend, damit die Templates nur einen Wert pruefen muessen.
+        if (Deploy.isTrue(merged.get(Deploy.NEVER_DEPLOY))) {
+            merged.put(Deploy.NEVER_DEPLOY, "true");
+        } else {
+            merged.remove(Deploy.NEVER_DEPLOY);
+        }
 
         // Sprache aus dem Ordnernamen ableiten (de/en) – nicht mehr redundant im
         // Front matter/meta.properties pflegen. Der Ordner ist die Quelle der Wahrheit.
@@ -181,14 +187,25 @@ public final class MetaMerge {
      * A {@code meta.properties} can also switch off a single page of the folders below
      * it: {@code publish.<page>=false}, with the file name without {@code .md} - e.g.
      * to offer only one of several variants of an exercise sheet.
+     *
+     * <p>A page marked {@code neverDeploy=true} - in its own front matter or, for all
+     * pages below, in a {@code meta.properties} - is internal: it is published in a
+     * local build only, never in a build for delivery (see {@link Deploy}).</p>
      */
     private boolean isPublished(Path dir, String pageName, Map<String, String> fileFm) throws IOException {
+        boolean neverDeploy = Deploy.isTrue(fileFm.get(Deploy.NEVER_DEPLOY));
         for (Path d = dir; d != null && d.startsWith(contentDir); d = d.getParent()) {
             Map<String, String> meta = loadMap(d.resolve(META));
             if (isFalse(meta.get("publish")) || isFalse(meta.get(PAGE_SWITCH + pageName))) {
                 return false;
             }
+            neverDeploy |= Deploy.isTrue(meta.get(Deploy.NEVER_DEPLOY));
             if (d.equals(contentDir)) break;
+        }
+        if (neverDeploy && Deploy.isDeployBuild()) {
+            System.out.println("[meta] internal page left out of the delivery build (neverDeploy): "
+                    + contentDir.relativize(dir.resolve(pageName + ".md")));
+            return false;
         }
         return !isFalse(fileFm.get("publish"));
     }

@@ -239,6 +239,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <#-- Interne Seite (neverDeploy=true): Sie entsteht nur im lokalen Build. Die Marke
+         erlaubt es einem Auslieferungs-Workflow, eine Site abzulehnen, in die doch eine
+         solche Seite geraten ist (grep nach name="never-deploy"). -->
+    <#if (content.neverDeploy)?? && content.neverDeploy == "true">
+    <meta name="never-deploy" content="true">
+    <meta name="robots" content="noindex, nofollow">
+    </#if>
     <#-- Beschreibung fuer Suchmaschinen: siteDescription aus content/meta.properties.
          Ohne Angabe der bisherige feste Text, damit sich an bestehenden Sites
          nichts aendert. -->
