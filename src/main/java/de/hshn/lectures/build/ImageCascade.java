@@ -174,6 +174,13 @@ public final class ImageCascade {
                 if (slug.equals(IMAGES) || slug.equals(DEMOS) || slug.equals(FILES) || slug.equals(DATA_DIR) || slug.equals("common") || LANGS.contains(slug)) {
                     continue; // site-wide images, or parts of a lecture in the flat layout
                 }
+                if (Deploy.isWithheldFolder(contentDir, lecture)) {
+                    // Interne Vorlesung oder App (neverDeploy=true): in der Auslieferung bleibt
+                    // von ihr nichts uebrig - auch keine Bilder, Demos oder Reste frueherer Builds.
+                    deleteRecursive(outputDir.resolve(slug));
+                    System.out.println("[images] internal folder left out of the delivery build (neverDeploy): " + slug + "/");
+                    continue;
+                }
                 if (isStaticApp(lecture)) {
                     // Eigenstaendige HTML-App (meta.properties mit app=true): unveraendert nach
                     // <output>/<slug>/ - JBake liest sie nicht, die Templates greifen nicht.

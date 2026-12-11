@@ -325,7 +325,7 @@ neverDeploy=true
   fi
   ```
 
-`neverDeploy=true` in a `meta.properties` marks all pages of that folder and below.
+`neverDeploy=true` in a `meta.properties` marks all pages of that folder and below. If it is the `meta.properties` of a whole lecture (or of a static app), a delivery build leaves nothing of that lecture in the site: no pages, no redirecting `index.html`, no images, demos or exam data - not even the folder, so its name does not show.
 
 ### Lectures and the meta.properties cascade
 

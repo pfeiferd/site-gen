@@ -93,6 +93,11 @@ public final class IndexRedirects {
         if (isFalse(loadMap(lectureDir.resolve(META)).get("publish"))) {
             return;
         }
+        // Eine interne Vorlesung (neverDeploy=true in ihrer meta.properties) gibt es in
+        // der Auslieferung nicht - auch keine Weiterleitung, die ihren Namen verriete.
+        if (Deploy.isWithheldFolder(contentDir, lectureDir)) {
+            return;
+        }
 
         // first[lang] = first-topic html file name (e.g. "introduction.html"),
         // for every language variant that actually has a published topic.
@@ -101,6 +106,7 @@ public final class IndexRedirects {
             Path langDir = lectureDir.resolve(lang);
             if (!Files.isDirectory(langDir)) continue;
             if (isFalse(loadMap(langDir.resolve(META)).get("publish"))) continue;
+            if (Deploy.isWithheldFolder(contentDir, langDir)) continue;
             String topic = firstTopic(langDir);
             if (topic != null) first.put(lang, topic);
         }

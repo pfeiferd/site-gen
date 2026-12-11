@@ -112,6 +112,9 @@ public final class ExamRelevance {
                 if (LANGS.contains(slug) || ImageCascade.isStaticApp(dir)) {
                     continue;
                 }
+                if (Deploy.isWithheldFolder(contentDir, dir)) {
+                    continue;   // interne Vorlesung: in der Auslieferung auch keine exam-data.js
+                }
                 written += publish(dir, outputDir.resolve(slug)) ? 1 : 0;
             }
         }
