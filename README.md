@@ -312,7 +312,7 @@ neverDeploy=true
   ("Interne Seite"), and its HTML carries the marker `<meta name="never-deploy" content="true">`
   (so does the search page, which contains the text of all pages).
 - In a **build for delivery** the page is left out exactly as if it had `publish=false`: no
-  HTML, no menu entry, not in the search. A build counts as a delivery build if the environment
+  HTML, no menu entry, not in the search. Its PlantUML and TikZ diagrams are left out as well. A build counts as a delivery build if the environment
   variable `SITE_DEPLOY` is `true`, or - when `SITE_DEPLOY` is not set - if it runs in a CI
   system (`CI=true`, set by GitHub Actions, GitLab CI and most others themselves).
   `SITE_DEPLOY=false` forces a local-style build even in CI.
@@ -325,7 +325,7 @@ neverDeploy=true
   fi
   ```
 
-`neverDeploy=true` in a `meta.properties` marks all pages of that folder and below. If it is the `meta.properties` of a whole lecture (or of a static app), a delivery build leaves nothing of that lecture in the site: no pages, no redirecting `index.html`, no images, demos or exam data - not even the folder, so its name does not show.
+`neverDeploy=true` in a `meta.properties` marks all pages of that folder and below. If it is the `meta.properties` of a whole lecture (or of a static app), a delivery build leaves nothing of that lecture in the site: no pages, no redirecting `index.html`, no images, diagrams, demos or exam data - not even the folder, so its name does not show.
 
 ### Lectures and the meta.properties cascade
 

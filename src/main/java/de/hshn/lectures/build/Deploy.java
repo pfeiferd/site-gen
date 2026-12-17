@@ -1,8 +1,12 @@
 package de.hshn.lectures.build;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Tells a build for delivery from a local build, and with it what becomes of the
@@ -63,6 +67,51 @@ final class Deploy {
         }
         return isTrue(MetaMerge.loadMap(dir.resolve("meta.properties")).get(NEVER_DEPLOY))
                 || isTrue(MetaMerge.loadMap(contentDir.resolve("meta.properties")).get(NEVER_DEPLOY));
+    }
+
+    /**
+     * Is the content file {@code file} held back in this build? That is the case in a
+     * delivery build if {@code neverDeploy=true} stands in a {@code meta.properties} from
+     * its folder up to {@code contentDir} or, for a page, in its own front matter. Then
+     * its figures must not be rendered either: they end up outside the lecture's folder
+     * ({@code images/plantuml}, {@code images/tikz}), under names that can be guessed.
+     */
+    static boolean isWithheldFile(Path contentDir, Path file) throws IOException {
+        if (!isDeployBuild()) {
+            return false;
+        }
+        for (Path d = file.getParent(); d != null && d.startsWith(contentDir); d = d.getParent()) {
+            if (isTrue(MetaMerge.loadMap(d.resolve("meta.properties")).get(NEVER_DEPLOY))) {
+                return true;
+            }
+        }
+        if (!file.getFileName().toString().endsWith(".md")) {
+            return false;
+        }
+        Map<String, String> frontMatter = new LinkedHashMap<>();
+        MetaMerge.parseInto(FrontMatter.split(TextIO.read(file))[0], frontMatter);
+        return isTrue(frontMatter.get(NEVER_DEPLOY));
+    }
+
+    /**
+     * Removes what an earlier local build rendered for {@code file} below
+     * {@code outputDir}: {@code <page>-<n>.svg} for a page, {@code <name>.svg} for a
+     * standalone figure.
+     */
+    static void deleteFigures(Path contentDir, Path file, Path outputDir) throws IOException {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        Path dir = outputDir.resolve(contentDir.relativize(file).toString()).getParent();
+        if (dot < 0 || !Files.isDirectory(dir)) {
+            return;
+        }
+        String number = name.endsWith(".md") ? "-\\d+" : "";
+        Pattern figure = Pattern.compile(Pattern.quote(name.substring(0, dot)) + number + "\\.svg");
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path f : files.filter(p -> figure.matcher(p.getFileName().toString()).matches()).toList()) {
+                Files.delete(f);
+            }
+        }
     }
 
     static boolean isTrue(String value) {

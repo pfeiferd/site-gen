@@ -179,6 +179,11 @@ public final class PlantumlPreprocessor {
         try (Stream<Path> files = Files.walk(contentDir)) {
             for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
                 if (ImageCascade.inStaticApp(contentDir, file)) continue;   // eigenstaendige HTML-App
+                if (Deploy.isWithheldFile(contentDir, file)) {
+                    // Interne Seite (neverDeploy=true): in der Auslieferung auch keine Diagramme.
+                    Deploy.deleteFigures(contentDir, file, outputDir);
+                    continue;
+                }
                 processFile(file);
             }
         }

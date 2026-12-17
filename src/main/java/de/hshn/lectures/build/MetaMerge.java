@@ -266,7 +266,7 @@ public final class MetaMerge {
     }
 
     /** Parses {@code key=value} lines (ignoring blanks and #comments) into {@code target}. */
-    private static void parseInto(String text, Map<String, String> target) {
+    static void parseInto(String text, Map<String, String> target) {
         for (String line : text.split("\n", -1)) {
             String s = line.strip();
             if (s.isEmpty() || s.startsWith("#")) continue;
