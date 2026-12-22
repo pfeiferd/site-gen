@@ -90,6 +90,13 @@ final class InlineMath {
                 } else {
                     htmlBlockEnd = htmlBlockEnd(line);
                     skip = htmlBlockEnd != null;
+                    // CommonMark: the end condition of types 1-5 may already be
+                    // met on the start line (e.g. "<!-- sid: abc -->"). Then the
+                    // block is this single line and must not swallow what follows.
+                    if (htmlBlockEnd != null && !htmlBlockEnd.isEmpty()
+                            && endsOnStartLine(line, htmlBlockEnd)) {
+                        htmlBlockEnd = null;
+                    }
                 }
             }
             out.append(skip ? line : escapeLine(line));
@@ -114,6 +121,15 @@ final class InlineMath {
             return m.group(1).startsWith("<!--") ? "-->" : "";
         }
         return HTML_BLOCK_TAG_LINE.matcher(line).matches() ? "" : null;
+    }
+
+    /**
+     * @return whether {@code end} occurs on the start line after the opening
+     *         marker ({@code <!--} or {@code <tag}), so the HTML block ends there.
+     */
+    private static boolean endsOnStartLine(String line, String end) {
+        int open = "-->".equals(end) ? line.indexOf("<!--") + 4 : line.indexOf('<') + 1;
+        return open > 0 && line.indexOf(end, open) >= 0;
     }
 
     /**
